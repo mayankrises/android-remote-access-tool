@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Remote Access Service</string>
+    <string name="service_name">Remote Access Service</string>
+    <string name="service_description">Remote access server with camera, audio, video, and location tracking</string>
+</resources>
