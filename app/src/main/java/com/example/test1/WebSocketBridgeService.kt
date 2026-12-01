@@ -31,7 +31,7 @@ class WebSocketBridgeService : Service() {
     private var isConnected = false
 
     // YOUR RENDER URL. REPLACE WITH YOUR EXACT URL.
-    private val RENDER_URL = "wss://phone-relay-u2ti.onrender.com/phone"
+    private val RENDER_URL = "wss://phone-relay-ztqf.onrender.com/phone"
     private val TOKEN = "mySecret123" // Must match Render Env Var
     private val DEVICE_ID = "My_Phone_1" // Unique ID
 
@@ -39,7 +39,7 @@ class WebSocketBridgeService : Service() {
     private val LOCAL_PORT = 8080
 
     // ---------- NEW: Base URL for file upload ----------
-    private val UPLOAD_BASE_URL = "https://phone-relay-u2ti.onrender.com" // CHANGE TO YOUR RENDER URL
+    private val UPLOAD_BASE_URL = "https://phone-relay-ztqf.onrender.com" // CHANGE TO YOUR RENDER URL
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForegroundService()
@@ -220,9 +220,9 @@ class WebSocketBridgeService : Service() {
                 // --- KEEP HTTP FOR OTHER COMMANDS (VIDEO, LOCATION, etc.) ---
                 val url = java.net.URL("http://localhost:$LOCAL_PORT/$command")
                 val connection = url.openConnection() as java.net.HttpURLConnection
-                connection.requestMethod = if (command.startsWith("video") || command.startsWith("photo")) "POST" else "GET"
+                connection.requestMethod = if (command.startsWith("video") || command.startsWith("photo") ||  command.startsWith("flash")) "POST" else "GET"
 
-                if (command.startsWith("photo") || command.startsWith("video")) {
+                if (command.startsWith("photo") || command.startsWith("video")|| command.startsWith("flash")) {
                     connection.connectTimeout = 30000 // 30 seconds for camera operations
                     connection.readTimeout = 30000
                 } else {

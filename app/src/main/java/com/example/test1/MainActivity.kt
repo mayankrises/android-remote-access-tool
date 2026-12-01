@@ -13,7 +13,6 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
-
     private val TAG = "MainActivity"
     private val PERMISSION_REQUEST_CODE = 100
 
@@ -23,7 +22,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var stopServiceButton: Button
     private lateinit var openControlPanelButton: Button
 
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(savedInstanceState: Bundle?) { // bundle is android class that stores key value pairs
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
@@ -166,7 +165,7 @@ class MainActivity : AppCompatActivity() {
     }
     private fun checkServiceStatus() {
         // This is a simple check - in production, use a more robust method
-        updateStatus("⏳ Initializing...")
+//        updateStatus("⏳ Initializing...")
         statusTextView.setTextColor(android.graphics.Color.YELLOW)
     }
 

@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Intent
+import androidx.concurrent.futures.await
 import android.content.pm.ServiceInfo
 import io.ktor.server.response.respondBytes
 import android.location.Location
@@ -49,6 +50,14 @@ import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
+import android.content.Context
+import android.hardware.camera2.CameraManager
+import android.hardware.camera2.CameraCharacteristics
+import java.sql.Types.NULL
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.serialization.internal.throwMissingFieldException
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 class RemoteAccessService : LifecycleService() {
 
@@ -63,6 +72,9 @@ class RemoteAccessService : LifecycleService() {
     private var cameraProvider: ProcessCameraProvider? = null
     private var imageCapture: ImageCapture? = null
     private var videoCapture: VideoCapture<Recorder>? = null
+    private var camera: androidx.camera.core.Camera? = null
+
+    private var isFlashOn = false
     private var recording: Recording? = null
     private var mediaRecorder: MediaRecorder? = null
     private var isRecordingAudio = false
@@ -133,9 +145,11 @@ class RemoteAccessService : LifecycleService() {
         super.onStartCommand(intent, flags, startId)
         if (intent?.action == "STOP_SERVICE") {
             stopSelf()
+            return START_NOT_STICKY // dont start the service again with its previous start request if the service gets killed
+        }else{
             return START_NOT_STICKY
         }
-        return START_NOT_STICKY
+
     }
 
     private fun startForegroundService() {
@@ -330,6 +344,18 @@ class RemoteAccessService : LifecycleService() {
         updateNotification("Main server OFF")
     }
 
+    private suspend fun SetFlash(on : Boolean){
+          val cam = camera ;
+         if(cam == null){
+             Log.d("FLASH" , "camera not found")
+             throw IllegalStateException ("Camera is nulll");
+         }else if(!cam.cameraInfo.hasFlashUnit()){
+             Log.d("FLASH","no flash is available")
+             throw IllegalStateException ("camera doesn't have flash");
+         }
+         cam.cameraControl.enableTorch(on).await();
+    }
+
     private fun startMainWebServer() {
         mainServerJob = serviceScope.launch {
             try {
@@ -361,6 +387,34 @@ class RemoteAccessService : LifecycleService() {
                                 }
                                 call.respondText(json.toString(), ContentType.Application.Json, HttpStatusCode.OK)
                             }
+
+                            // done myself --//
+                            post("/flash"){
+                                try{
+                                    val nstate = !isFlashOn
+
+                                    SetFlash(nstate)
+                                    isFlashOn = nstate
+                                    call.respondText(
+                                        if(isFlashOn){
+                                            "flash is on "
+                                        }else{
+                                            "flash is off"
+                                        }
+                                    )
+
+                                }catch(e: Exception){
+                                    Log.e("FLASH" , "flash failed");
+                                    call.respondText(
+                                        "flash failed , ${e.message}"
+                                    )
+                                }
+
+                            }
+
+
+
+
                             // ===== CAMERA =====
                             post("/photo") {
                                 val photoFile = capturePhoto()   // suspend, no thread blocking
@@ -558,7 +612,7 @@ class RemoteAccessService : LifecycleService() {
             .setQualitySelector(QualitySelector.from(Quality.HD)).build())
 
         cameraProvider?.unbindAll()
-        cameraProvider?.bindToLifecycle(this, currentCameraSelector, preview, imageCapture, videoCapture)
+        camera = cameraProvider?.bindToLifecycle(this, currentCameraSelector, preview, imageCapture, videoCapture)
     }
 
     private suspend fun switchCamera(useFront: Boolean) = withContext(Dispatchers.Main) {
